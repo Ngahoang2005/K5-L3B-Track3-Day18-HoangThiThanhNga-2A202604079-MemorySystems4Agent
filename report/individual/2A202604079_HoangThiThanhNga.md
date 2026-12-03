@@ -5,7 +5,7 @@
 - **Họ và tên:** Hoàng Thị Thanh Nga
 - **MSSV:** 2A202604079
 - **Repo:** [K5-L3B-Track3-Day18-HoangThiThanhNga-2A202604079-MemorySystems4Agent](https://github.com/Ngahoang2005/K5-L3B-Track3-Day18-HoangThiThanhNga-2A202604079-MemorySystems4Agent)
-- **Commit:** Các thay đổi của bài đang ở working tree và chưa được commit. Cần cập nhật SHA sau khi commit phiên bản cuối đã kiểm tra.
+- **Commit:** Code đã chạy để sinh log và bảng benchmark là commit `5c65be5` (`lab/src`, `lab/tests` không đổi sau commit này).
 - **Môi trường:** Windows, Python 3.12.10, `.venv`, chế độ offline.
 - **Lệnh kiểm tra:** `python lab/tools/test_lab.py lab/tests/autograder -q`, `python lab/tools/test_lab.py lab/tests/student -q`, `python lab/src/benchmark.py`.
 
@@ -43,7 +43,7 @@ Advanced ghi fact vào hồ sơ bền vững, nên instance mới và thread m�
 | Baseline | 2610 | 21630 | 0.00 | 1.00 | 0 | 0 |
 | Advanced | 2773 | 8612 | 0.50 | 3.00 | 270 | 11 |
 
-Các bảng trên được chép từ lần chạy benchmark offline đã cung cấp trong terminal. Lần chạy đối chiếu thứ hai chưa được ghi nhận, vì vậy chưa kết luận được tính lặp lại từ hai lần chạy. `lab/results/benchmark.txt` cần được tạo bằng cách chạy benchmark và lưu stdout trực tiếp; không chỉnh sửa log bằng tay.
+Các bảng trên khớp với `lab/results/benchmark.txt`, được lưu trực tiếp từ stdout của `python lab/src/benchmark.py`, không chỉnh tay. Benchmark được chạy lại lần thứ hai với state sạch và cho output giống hệt từng byte, nên kết quả offline lặp lại được.
 
 ### Phạm vi và công thức chỉ số
 
@@ -73,10 +73,10 @@ Một giới hạn là so khớp substring và bộ extractor dùng danh sách/m
 
 ## Bonus và tự đánh giá
 
-Không thực hiện bonus confidence threshold, memory decay hoặc live mode. Bằng chứng hiện có cho thấy các nhóm CP1–CP4 và bốn test cá nhân đã chạy pass theo output được cung cấp; đây không phải điểm chính thức. Mục bằng chứng báo cáo/log và lần benchmark đối chiếu thứ hai còn cần hoàn thiện trước khi nộp.
+Không thực hiện bonus confidence threshold, memory decay hoặc live mode. Bằng chứng hiện có cho thấy các nhóm CP1–CP4 và bốn test cá nhân đã chạy pass theo output được cung cấp; đây không phải điểm chính thức. Log `pytest-core.txt`, `pytest-student.txt`, `benchmark.txt` đã lưu trong `lab/results/`; toàn bộ `python lab/tools/test_lab.py -q` pass (51 test) và `check_frozen.py` báo OK 39/39.
 
 ## AI, tài liệu tham khảo và khó khăn
 
-ChatGPT/Codex được dùng để hỗ trợ triển khai và giải thích `memory_store.py`, hai agent, benchmark và test cá nhân; đồng thời hỗ trợ phân tích lỗi pytest. Người học chạy các lệnh trong môi trường của mình và cung cấp kết quả để kiểm tra lại. Tài liệu tham khảo chính là `docs/contracts.md`, `docs/RUBRIC.md`, `docs/student_guide.md`, `docs/SUBMISSION.md`, scaffold và test autograder được cung cấp trong repo.
+ChatGPT/Codex và Claude Code được dùng để hỗ trợ triển khai và giải thích `memory_store.py`, hai agent, benchmark và test cá nhân; đồng thời hỗ trợ phân tích lỗi pytest. Claude Code hỗ trợ setup môi trường, chạy kiểm tra cuối, sinh log benchmark và cập nhật phần bằng chứng trong báo cáo. Người học chạy các lệnh trong môi trường của mình và cung cấp kết quả để kiểm tra lại. Tài liệu tham khảo chính là `docs/contracts.md`, `docs/RUBRIC.md`, `docs/student_guide.md`, `docs/SUBMISSION.md`, scaffold và test autograder được cung cấp trong repo.
 
-Khó khăn đáng chú ý là test file-size phụ thuộc line ending của Windows. Test được đổi sang chuỗi không có newline để kiểm tra byte size nhất quán giữa nền tảng. Một vấn đề còn lại là cần lưu lại log pass cuối và xác nhận benchmark lần hai trước khi chốt báo cáo.
+Khó khăn đáng chú ý là test file-size phụ thuộc line ending của Windows. Test được đổi sang chuỗi không có newline để kiểm tra byte size nhất quán giữa nền tảng.
