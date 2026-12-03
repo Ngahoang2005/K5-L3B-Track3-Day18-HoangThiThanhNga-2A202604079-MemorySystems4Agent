@@ -4,8 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from config import LabConfig, load_config
-from memory_store import estimate_tokens
-from model_provider import build_chat_model
+from memory_store import PROFILE_FIELDS, estimate_tokens, extract_profile_updates
 
 
 @dataclass
@@ -16,7 +15,7 @@ class SessionState:
 
 
 class BaselineAgent:
-    """TODO CP2: implement Agent A.
+    """Agent A with in-memory history isolated by thread.
 
     Requirements:
     - Within-session memory only
@@ -35,7 +34,7 @@ class BaselineAgent:
         self.langchain_agent = None
 
     def reply(self, user_id: str, thread_id: str, message: str) -> dict[str, Any]:
-        """TODO CP2: return the agent response and token accounting.
+        """Return a deterministic offline response and update token accounting.
 
         Pseudocode:
         - If a live agent exists, call the live path.
@@ -46,15 +45,18 @@ class BaselineAgent:
         - có thể thêm key khác, ví dụ `"prompt_tokens"`, `"mode"`
         """
 
-        raise NotImplementedError
+        # CP2 yêu cầu hoạt động offline ổn định; live mode là phần bonus.
+        return self._reply_offline(thread_id, message)
 
     def token_usage(self, thread_id: str) -> int:
-        # TODO CP2: return cumulative agent token count for one thread.
-        raise NotImplementedError
+        # Return cumulative user + assistant tokens for this thread.
+        state = self.sessions.get(thread_id)
+        return state.token_usage if state else 0
 
     def prompt_token_usage(self, thread_id: str) -> int:
-        # TODO CP2: estimate how much prompt context this baseline kept processing.
-        raise NotImplementedError
+        # Count the complete conversation context processed on each turn.
+        state = self.sessions.get(thread_id)
+        return state.prompt_tokens_processed if state else 0
 
     def compaction_count(self, thread_id: str) -> int:
         # Baseline has no compact memory.
@@ -65,7 +67,7 @@ class BaselineAgent:
         return 0
 
     def _reply_offline(self, thread_id: str, message: str) -> dict[str, Any]:
-        """TODO CP2: implement a simple offline behavior.
+        """Handle one turn without calling a model or persistent storage.
 
         Suggested behavior:
         - Store the new user message in the session
@@ -74,7 +76,39 @@ class BaselineAgent:
         - Never remember facts across different thread ids
         """
 
-        raise NotImplementedError
+        state = self.sessions.setdefault(thread_id, SessionState())
+
+        # Đưa tin nhắn hiện tại vào lịch sử trước khi tạo câu trả lời để agent
+        # có thể dùng toàn bộ nội dung trong cùng thread.
+        state.messages.append({"role": "user", "content": message})
+        prompt_tokens = sum(estimate_tokens(item["content"]) for item in state.messages)
+
+        facts: dict[str, str] = {}
+        for item in state.messages:
+            if item["role"] == "user":
+                facts.update(extract_profile_updates(item["content"]))
+
+        lowered = message.casefold()
+        if facts and any(word in lowered for word in ("?", "gì", "đâu", "nhắc lại", "cho biết")):
+            # Trả lời bằng các fact được học trong thread hiện tại. Vì sessions
+            # chỉ nằm trong RAM và khóa theo thread, thread mới sẽ không thấy chúng.
+            requested = []
+            if any(word in lowered for word in ("tên", "ai")) and "name" in facts:
+                requested.append(f"Tên của bạn là {facts['name']}.")
+            if any(word in lowered for word in ("ở đâu", "sống", "nơi")) and "location" in facts:
+                requested.append(f"Bạn đang ở {facts['location']}.")
+            if any(word in lowered for word in ("nghề", "làm gì", "công việc")) and "profession" in facts:
+                requested.append(f"Nghề nghiệp của bạn là {facts['profession']}.")
+            if not requested:
+                requested = [f"{PROFILE_FIELDS[key]}: {value}." for key, value in facts.items()]
+            response = " ".join(requested)
+        else:
+            response = "Mình đã ghi nhận thông tin bạn vừa chia sẻ."
+
+        state.messages.append({"role": "assistant", "content": response})
+        state.token_usage += estimate_tokens(message) + estimate_tokens(response)
+        state.prompt_tokens_processed += prompt_tokens
+        return {"response": response, "mode": "offline"}
 
     def _maybe_build_langchain_agent(self):
         """TUỲ CHỌN (bonus live mode) — bỏ qua được nếu chỉ làm offline.
@@ -84,4 +118,5 @@ class BaselineAgent:
         Use `build_chat_model(self.config.model)` so the baseline can run with any supported provider.
         """
 
-        raise NotImplementedError
+        # Không bật live model trong CP2; phần này dành cho bonus tùy chọn.
+        return None
